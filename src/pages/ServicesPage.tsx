@@ -140,67 +140,14 @@ export const ServicesPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Logistics Services */}
-      <section className="py-20">
+      {/* Financial Services */}
+      <section className="py-20 bg-[#F0F0F0]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-raleway font-bold text-primary mb-4">
-              {t('services.page.logistics.title')}
-            </h2>
-            <p className="text-xl text-primary/70 font-roboto">
-              {t('services.page.logistics.subtitle')}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {logisticsServices.map((service, index) => (
-              <div
-                key={index}
-                className="bg-white rounded-xl p-8 shadow-lg hover:shadow-2xl transition-all duration-300 hover:scale-105 animate-slide-up"
-                style={{ animationDelay: `${index * 0.1}s` }}
-              >
-                <div className="flex items-center space-x-4 mb-6">
-                  {service.icon}
-                  <div>
-                    <h3 className="text-2xl font-raleway font-bold text-primary">
-                      {service.title}
-                    </h3>
-                    <p className="text-primary/70 font-roboto">
-                      {service.description}
-                    </p>
-                  </div>
-                </div>
-
-                <ul className="space-y-3 mb-6">
-                  {service.features.map((feature, featureIndex) => (
-                    <li key={featureIndex} className="flex items-center text-primary/80 font-roboto">
-                      <CheckCircle size={16} className="text-accent mr-3 flex-shrink-0" />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-
-                <Link
-                  to={`/services/${index === 0 ? 'trucking' : index === 1 ? 'sea-freight' : index === 2 ? 'air-freight' : 'rail-freight'}`}
-                  className="bg-accent hover:bg-accent-hover text-white px-6 py-3 rounded-lg font-roboto font-medium transition-colors duration-300 inline-flex items-center space-x-2"
-                >
-                  <span>{t('services.details')}</span>
-                  <ArrowRight size={16} />
-                </Link>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Financial Services */}
-      <section className="py-20 bg-primary">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-raleway font-bold text-white mb-4">
               {t('services.page.financial.title')}
             </h2>
-            <p className="text-xl text-white/80 font-roboto">
+            <p className="text-xl text-primary/70 font-roboto">
               {t('services.page.financial.subtitle')}
             </p>
           </div>
@@ -257,6 +204,59 @@ export const ServicesPage: React.FC = () => {
                     <ArrowRight size={16} />
                   </Link>
                 )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Logistics Services */}
+      <section className="py-20 bg-[#0C2461]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-raleway font-bold text-white mb-4">
+              {t('services.page.logistics.title')}
+            </h2>
+            <p className="text-xl text-white/80 font-roboto">
+              {t('services.page.logistics.subtitle')}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {logisticsServices.map((service, index) => (
+              <div
+                key={index}
+                className="bg-white rounded-xl p-8 shadow-lg hover:shadow-2xl transition-all duration-300 hover:scale-105 animate-slide-up"
+                style={{ animationDelay: `${index * 0.1}s` }}
+              >
+                <div className="flex items-center space-x-4 mb-6">
+                  {service.icon}
+                  <div>
+                    <h3 className="text-2xl font-raleway font-bold text-primary">
+                      {service.title}
+                    </h3>
+                    <p className="text-primary/70 font-roboto">
+                      {service.description}
+                    </p>
+                  </div>
+                </div>
+
+                <ul className="space-y-3 mb-6">
+                  {service.features.map((feature, featureIndex) => (
+                    <li key={featureIndex} className="flex items-center text-primary/80 font-roboto">
+                      <CheckCircle size={16} className="text-accent mr-3 flex-shrink-0" />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+
+                <Link
+                  to={`/services/${index === 0 ? 'trucking' : index === 1 ? 'sea-freight' : index === 2 ? 'air-freight' : 'rail-freight'}`}
+                  className="bg-accent hover:bg-accent-hover text-white px-6 py-3 rounded-lg font-roboto font-medium transition-colors duration-300 inline-flex items-center space-x-2"
+                >
+                  <span>{t('services.details')}</span>
+                  <ArrowRight size={16} />
+                </Link>
               </div>
             ))}
           </div>

@@ -1,15 +1,16 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { 
-  Shield, Clock, Globe, Star, Award, Users, TrendingUp,
-  ArrowRight, Phone, MessageCircle
+  Shield, Clock, Globe, Star, Award, Users, TrendingUp, DollarSign,
+  Phone, MessageCircle
 } from 'lucide-react';
 
 export const AboutPage: React.FC = () => {
   const stats = [
     { icon: <TrendingUp size={40} className="text-accent" />, number: '500+', label: 'Успешных перевозок в месяц' },
     { icon: <Users size={40} className="text-accent" />, number: '200+', label: 'Постоянных клиентов' },
-    { icon: <Clock size={40} className="text-accent" />, number: '5', label: 'Лет экспертизы' }
+    { icon: <Clock size={40} className="text-accent" />, number: '5', label: 'Лет экспертизы' },
+    { icon: <DollarSign size={40} className="text-accent" />, number: '$3 000 000+', label: 'Ежедневный оборот финансовых операций' }
   ];
 
   return (
@@ -41,12 +42,11 @@ export const AboutPage: React.FC = () => {
                 </h2>
               </div>
               
-              <p className="text-lg text-primary/80 font-roboto mb-6 leading-relaxed">
-                Компания Rumah Global появилась в 2020 году благодаря инициативе команды специалистов, многие годы работавших в сфере международной торговли и финансов. В тот момент   российским компаниям как никогда требовался партнёр, который мог бы взять на себя не только перевозку грузов, но и комплексное сопровождение сделок — от логистики до финансовых расчётов.
-              </p>
-              
               <p className="text-lg text-primary/80 font-roboto mb-8 leading-relaxed">
-                С первых дней мы сделали ставку на надёжность и прозрачность, что позволило завоевать доверие клиентов. За пять лет небольшая команда превратилась в устойчивую компанию федерального уровня: сегодня мы сопровождаем свыше 200 постоянных партнёров и ежемесячно проводим более 500 успешных операций.
+                Компания Rumah Global была основана в 2020 году профессионалами с многолетним опытом в международной торговле и финансах. Мы увидели острую потребность российского бизнеса не просто в перевозчике, а в партнере, который возьмет на себя полный цикл сделки — от финансовых расчётов до логистики.
+              </p>
+              <p className="text-lg text-primary/80 font-roboto mb-8 leading-relaxed">
+                Наш фундамент — это абсолютная надежность и прозрачность. Именно этот подход позволил нам за пять лет вырасти из небольшой команды в устойчивую компанию федерального уровня. Сегодня мы обеспечиваем бесперебойную работу для более 200 постоянных партнеров, ежемесячно проводя свыше 1000 успешных внешнеторговых операций.
               </p>
 
               <div className="bg-accent/10 rounded-lg p-6">
@@ -64,7 +64,7 @@ export const AboutPage: React.FC = () => {
                 className="w-full h-80 object-cover rounded-xl shadow-lg"
               />
               <p className="text-primary/60 font-roboto text-sm mt-3 text-center">
-                Современный офис в центре Москвы
+        
               </p>
             </div>
           </div>
@@ -88,7 +88,7 @@ export const AboutPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 max-w-5xl mx-auto">
             {stats.map((stat, index) => (
               <div
                 key={index}
@@ -124,7 +124,7 @@ export const AboutPage: React.FC = () => {
               <h4 className="text-xl font-raleway font-bold mb-3">Безопасность превыше всего</h4>
               <p className="font-roboto opacity-90">
                 Работаем исключительно по контракту, обеспечиваем полную юридическую защиту 
-                и соблюдение всех требований валютного законодательства.
+                и соблюдение всех требований валютного законодательства
               </p>
             </div>
             
@@ -133,7 +133,7 @@ export const AboutPage: React.FC = () => {
               <h4 className="text-xl font-raleway font-bold mb-3">Скорость и надёжность</h4>
               <p className="font-roboto opacity-90">
                 Отвечаем в течение 30 минут, решаем задачи в кратчайшие сроки, 
-                обеспечиваем 100% успешных операций.
+                обеспечиваем 100% успешных операций
               </p>
             </div>
             
@@ -142,7 +142,7 @@ export const AboutPage: React.FC = () => {
               <h4 className="text-xl font-raleway font-bold mb-3">Глобальное присутствие</h4>
               <p className="font-roboto opacity-90">
                 Работаем в 150+ странах мира, имеем прямые контракты с ведущими 
-                перевозчиками и банками на всех континентах.
+                перевозчиками и банками на всех континентах
               </p>
             </div>
             
@@ -151,7 +151,7 @@ export const AboutPage: React.FC = () => {
               <h4 className="text-xl font-raleway font-bold mb-3">Премиальное качество</h4>
               <p className="font-roboto opacity-90">
                 Индивидуальный подход к каждому клиенту, персональные менеджеры, 
-                сервис мирового уровня для вашего бизнеса.
+                сервис мирового уровня для вашего бизнеса
               </p>
             </div>
           </div>

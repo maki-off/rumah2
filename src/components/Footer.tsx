@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Phone, Mail, MessageCircle } from 'lucide-react';
+import { Phone, Mail, MessageCircle } from 'lucide-react';
 import { Logo } from './Logo';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -33,7 +33,6 @@ export const Footer: React.FC = () => {
               <li><Link to="/services/transfers" className="text-white/80 hover:text-accent transition-colors">{t('footer.services.transfers')}</Link></li>
               <li><Link to="/services" className="text-white/80 hover:text-accent transition-colors">{t('footer.services.customs')}</Link></li>
               <li><Link to="/calculator" className="text-white/80 hover:text-accent transition-colors">{t('footer.services.calculator')}</Link></li>
-              <li><Link to="/services" className="text-white/80 hover:text-accent transition-colors">{t('footer.services.consulting')}</Link></li>
             </ul>
           </div>
 
@@ -41,7 +40,6 @@ export const Footer: React.FC = () => {
           <div className="space-y-4">
             <h4 className="font-raleway font-semibold">{t('footer.navigation.title')}</h4>
             <ul className="space-y-2 text-sm font-roboto">
-              <li><Link to="/cases" className="text-white/80 hover:text-accent transition-colors">{t('footer.navigation.cases')}</Link></li>
               <li><Link to="/about" className="text-white/80 hover:text-accent transition-colors">{t('footer.navigation.about')}</Link></li>
               <li><Link to="/faq" className="text-white/80 hover:text-accent transition-colors">{t('footer.navigation.faq')}</Link></li>
               <li><Link to="/contacts" className="text-white/80 hover:text-accent transition-colors">{t('footer.navigation.contacts')}</Link></li>
@@ -67,7 +65,7 @@ export const Footer: React.FC = () => {
               </li>
               <li className="flex items-center space-x-2">
                 <MessageCircle size={16} className="text-accent" />
-                <a href="https://wa.me/74951486197" className="text-white/80 hover:text-accent transition-colors">
+                <a href="https://wa.me/79099775665" className="text-white/80 hover:text-accent transition-colors">
                   WhatsApp
                 </a>
               </li>

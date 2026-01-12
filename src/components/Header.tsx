@@ -14,8 +14,7 @@ export const Header: React.FC = () => {
     { name: t('nav.home'), href: '/' },
     { name: t('nav.services'), href: '/services' },
     { name: t('nav.about'), href: '/about' },
-    { name: t('nav.cases'), href: '/cases' },
-    { name: t('nav.calculator'), href: '/calculator#logistics' },
+    { name: t('nav.calculator'), href: '/calculator' },
     { name: t('nav.faq'), href: '/faq' },
     { name: t('nav.contacts'), href: '/contacts' },
   ];

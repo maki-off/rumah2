@@ -21,6 +21,15 @@ export const CalculatorPage: React.FC = () => {
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
+  // Sync active tab with URL hash (#logistics or #transfer)
+  useEffect(() => {
+    if (location.hash === '#transfer') {
+      setActiveTab('transfer');
+    } else if (location.hash === '#logistics') {
+      setActiveTab('logistics');
+    }
+  }, [location.hash]);
+
   const initialData = location.state as {
     weight?: string;
     length?: string;
@@ -66,10 +75,7 @@ export const CalculatorPage: React.FC = () => {
     fetchExchangeRates();
   }, []);
 
-  const countries = [
-    'Китай', 'США', 'Германия', 'Турция', 'Индия', 'Япония', 
-    'Италия', 'Франция', 'Великобритания', 'Казахстан', 'Беларусь'
-  ];
+  // 
 
   const cargoTypes = [
     'Общие грузы', 'Электроника', 'Одежда и текстиль', 'Продукты питания',

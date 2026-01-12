@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Shield, Clock, Globe, Truck, Ship, Plane, Train, DollarSign, Calculator, Package, CheckCircle, Star, TrendingUp, Users, Award } from 'lucide-react';
-import { formatNumber, formatCurrency } from '../utils/formatNumber';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Shield, Clock, Globe, DollarSign, Package, CheckCircle, Star, TrendingUp, Users } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
 // Компонент анимированных валютных эмодзи
@@ -25,72 +24,8 @@ const AnimatedCurrencyIcon: React.FC = () => {
 };
 
 export const HomePage: React.FC = () => {
-  const navigate = useNavigate();
   const { t } = useLanguage();
-  const [weight, setWeight] = useState('');
-  const [dimensions, setDimensions] = useState({ length: '', width: '', height: '' });
-  const [currencyRates, setCurrencyRates] = useState({
-    USD: 83.61,
-    EUR: 97.68,
-    CNY: 11.68
-  });
 
-  // Загрузка актуальных курсов с ЦБ РФ
-  React.useEffect(() => {
-    const fetchRates = async () => {
-      try {
-        const today = new Date().toISOString().split('T')[0];
-        const [year, month, day] = today.split('-');
-        const formattedDate = `${day}/${month}/${year}`;
-        
-        const response = await fetch(`/api/cbr/scripts/XML_daily.asp?date_req=${formattedDate}`);
-        const xmlText = await response.text();
-        const parser = new DOMParser();
-        const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
-        
-        const currencyMapping: { [key: string]: string } = {
-          'R01235': 'USD',
-          'R01239': 'EUR', 
-          'R01375': 'CNY'
-        };
-        
-        const newRates: { [key: string]: number } = {};
-        const valuteElements = xmlDoc.querySelectorAll('Valute');
-        
-        valuteElements.forEach((valute) => {
-          const id = valute.getAttribute('ID');
-          if (id && currencyMapping[id]) {
-            const nominal = parseInt(valute.querySelector('Nominal')?.textContent || '1');
-            const value = parseFloat(valute.querySelector('Value')?.textContent?.replace(',', '.') || '0');
-            newRates[currencyMapping[id]] = value / nominal;
-          }
-        });
-        
-        if (Object.keys(newRates).length > 0) {
-          setCurrencyRates(prev => ({ ...prev, ...newRates }));
-        }
-      } catch (error) {
-        console.log('Используются резервные курсы');
-      }
-    };
-    
-    fetchRates();
-  }, []);
-
-  const calculateVolume = () => {
-    const { length, width, height } = dimensions;
-    if (length && width && height) {
-      return (parseFloat(length) * parseFloat(width) * parseFloat(height) / 1000000).toFixed(3);
-    }
-    return '0';
-  };
-
-  const estimateCost = () => {
-    const volumeWeight = parseFloat(calculateVolume()) * 167;
-    const actualWeight = parseFloat(weight) || 0;
-    const chargeableWeight = Math.max(volumeWeight, actualWeight);
-    return Math.round(chargeableWeight * 5.2);
-  };
 
   const services = [
     {
@@ -125,8 +60,9 @@ export const HomePage: React.FC = () => {
 
   const stats = [
     { icon: <TrendingUp size={40} className="text-accent" />, number: '300+', label: t('home.stats.deliveries') },
-    { icon: <Users size={40} className="text-accent" />, number: '100+', label: t('home.stats.clients') },
-    { icon: <Clock size={40} className="text-accent" />, number: '5', label: t('home.stats.years') }
+    { icon: <Users size={40} className="text-accent" />, number: '200+', label: t('home.stats.clients') },
+    { icon: <Clock size={40} className="text-accent" />, number: '5', label: t('home.stats.years') },
+    { icon: <DollarSign size={40} className="text-accent" />, number: '$3\u00A0000\u00A0000+', label: 'Ежедневный оборот финансовых операций' }
   ];
 
   return (
@@ -241,7 +177,7 @@ export const HomePage: React.FC = () => {
       {/* About Company */}
       <section className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+          <div className="grid grid-cols-1 gap-16">
             {/* Company Info */}
             <div className="animate-slide-up">
               <div className="flex items-center space-x-3 mb-6">
@@ -253,16 +189,18 @@ export const HomePage: React.FC = () => {
                 </h2>
               </div>
               
-              <p className="text-lg text-primary/80 font-roboto mb-6 leading-relaxed">
-                {t('home.about.description1')}
-              </p>
+              <p
+                className="text-lg text-primary/80 font-roboto mb-6 leading-relaxed"
+                dangerouslySetInnerHTML={{ __html: t('home.about.description1') }}
+              />
 
-              <p className="text-lg text-primary/80 font-roboto mb-8 leading-relaxed">
-                {t('home.about.description2')}
-              </p>
+              <p
+                className="text-lg text-primary/80 font-roboto mb-8 leading-relaxed"
+                dangerouslySetInnerHTML={{ __html: t('home.about.description2') }}
+              />
 
               {/* Key Values */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                 <div className="bg-primary/5 rounded-lg p-4">
                   <Shield className="text-accent mb-3" size={24} />
                   <h3 className="font-raleway font-bold text-primary mb-2">{t('home.about.security.title')}</h3>
@@ -296,50 +234,6 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
             </div>
-
-            {/* Brand Book Placeholder */}
-            <div className="animate-slide-up" style={{ animationDelay: '0.2s' }}>
-              <div className="bg-gradient-to-br from-primary to-secondary rounded-2xl p-8 text-white relative overflow-hidden">
-                {/* Background Pattern */}
-                <div className="absolute inset-0 opacity-10">
-                  <div className="absolute top-4 right-4 w-32 h-32 border border-white/30 rounded-full"></div>
-                  <div className="absolute bottom-4 left-4 w-24 h-24 border border-accent/50 rounded-full"></div>
-                </div>
-                
-                <div className="relative z-10">
-                  <h3 className="text-2xl font-raleway font-bold mb-4">
-                    {t('home.brandbook.title')}
-                  </h3>
-                  <p className="font-roboto mb-6 opacity-90">
-                    {t('home.brandbook.description')}
-                  </p>
-                  
-                  {/* Placeholder Elements */}
-                  <div className="space-y-4">
-                    <div className="bg-white/10 rounded-lg p-4">
-                      <h4 className="font-raleway font-bold mb-2">{t('home.brandbook.history.title')}</h4>
-                      <p className="font-roboto text-sm opacity-80">
-                        {t('home.brandbook.history.description')}
-                      </p>
-                    </div>
-                    
-                    <div className="bg-white/10 rounded-lg p-4">
-                      <h4 className="font-raleway font-bold mb-2">{t('home.brandbook.team.title')}</h4>
-                      <p className="font-roboto text-sm opacity-80">
-                        {t('home.brandbook.team.description')}
-                      </p>
-                    </div>
-                    
-                    <div className="bg-white/10 rounded-lg p-4">
-                      <h4 className="font-raleway font-bold mb-2">{t('home.brandbook.values.title')}</h4>
-                      <p className="font-roboto text-sm opacity-80">
-                        {t('home.brandbook.values.description')}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </section>
@@ -361,7 +255,7 @@ export const HomePage: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 max-w-5xl mx-auto">
             {stats.map((stat, index) => (
               <div
                 key={index}
@@ -383,7 +277,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Calculator Preview */}
+      {/* Calculator Preview - Simplified Three Orange Cards */}
       <section className="py-20 bg-light">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12 animate-fade-in">
@@ -395,183 +289,41 @@ export const HomePage: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-            {/* Calculator Form */}
-            <div className="bg-white rounded-2xl p-8 shadow-xl animate-slide-up">
-              <div className="flex items-center space-x-3 mb-6">
-                <Calculator className="text-accent" size={32} />
-                <h3 className="text-xl font-raleway font-bold text-primary">
-                  {t('home.calculator.delivery')}
-                </h3>
-              </div>
-
-              <div className="space-y-6">
-                <div>
-                  <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                    {t('home.calculator.weight')}
-                  </label>
-                  <input
-                    type="number"
-                    value={weight}
-                    onChange={(e) => setWeight(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
-                    placeholder={t('home.calculator.weightPlaceholder')}
-                  />
-                </div>
-
-                <div className="grid grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                      {t('home.calculator.length')}
-                    </label>
-                    <input
-                      type="number"
-                      value={dimensions.length}
-                      onChange={(e) => setDimensions(prev => ({ ...prev, length: e.target.value }))}
-                      className="w-full px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
-                      placeholder="L"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                      {t('home.calculator.width')}
-                    </label>
-                    <input
-                      type="number"
-                      value={dimensions.width}
-                      onChange={(e) => setDimensions(prev => ({ ...prev, width: e.target.value }))}
-                      className="w-full px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
-                      placeholder="W"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                      {t('home.calculator.height')}
-                    </label>
-                    <input
-                      type="number"
-                      value={dimensions.height}
-                      onChange={(e) => setDimensions(prev => ({ ...prev, height: e.target.value }))}
-                      className="w-full px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
-                      placeholder="H"
-                    />
-                  </div>
-                </div>
-
-                <div className="bg-primary/5 rounded-lg p-6 space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="font-roboto text-primary/70">{t('home.calculator.volume')}</span>
-                    <span className="font-raleway font-bold text-primary number-display">{calculateVolume()} м³</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="font-roboto text-primary/70">{t('home.calculator.estimate')}</span>
-                    <span className="font-raleway font-bold text-accent text-2xl number-display">{formatCurrency(estimateCost())}</span>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => {
-                    navigate('/calculator', {
-                      state: {
-                        weight,
-                        length: dimensions.length,
-                        width: dimensions.width,
-                        height: dimensions.height
-                      }
-                    });
-                  }}
-                  className="w-full bg-accent hover:bg-accent-hover text-white py-3 rounded-lg font-roboto font-medium transition-all duration-300 hover:scale-105 flex items-center justify-center space-x-2"
-                >
-                  <span>{t('home.calculator.detailed')}</span>
-                  <ArrowRight size={20} />
-                </button>
-              </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-accent rounded-2xl p-8 text-white shadow-xl animate-slide-up">
+              <h3 className="text-xl font-raleway font-bold mb-3">Получите предварительный расчет доставки</h3>
+              <p className="font-roboto opacity-90 mb-6">Быстрый черновой расчет по ключевым параметрам</p>
+              <Link
+                to="/calculator#logistics"
+                className="bg-white text-accent hover:bg-gray-100 px-6 py-3 rounded-lg font-roboto font-medium transition-all duration-300 inline-flex items-center space-x-2"
+              >
+                <span>Рассчитать доставку</span>
+                <ArrowRight size={18} />
+              </Link>
             </div>
 
-            {/* Info Cards */}
-            <div className="space-y-6">
-              <div className="bg-white rounded-xl p-6 shadow-lg animate-slide-up" style={{ animationDelay: '0.2s' }}>
-                <div className="flex items-center space-x-3 mb-4">
-                  <Package className="text-accent" size={32} />
-                  <div>
-                    <h3 className="text-xl font-raleway font-bold text-primary">
-                      {t('home.transport.title')}
-                    </h3>
-                    <p className="text-primary/70 font-roboto">
-                      {t('home.transport.subtitle')}
-                    </p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="bg-primary/5 rounded-lg p-3">
-                    <h4 className="font-raleway font-bold text-accent mb-1">{t('home.transport.air')}</h4>
-                    <p className="text-primary/70 font-roboto text-sm number-display">{t('home.transport.air.time')}</p>
-                  </div>
-                  <div className="bg-primary/5 rounded-lg p-3">
-                    <h4 className="font-raleway font-bold text-accent mb-1">{t('home.transport.rail')}</h4>
-                    <p className="text-primary/70 font-roboto text-sm number-display">{t('home.transport.rail.time')}</p>
-                  </div>
-                  <div className="bg-primary/5 rounded-lg p-3">
-                    <h4 className="font-raleway font-bold text-accent mb-1">{t('home.transport.sea')}</h4>
-                    <p className="text-primary/70 font-roboto text-sm number-display">{t('home.transport.sea.time')}</p>
-                  </div>
-                  <div className="bg-primary/5 rounded-lg p-3">
-                    <h4 className="font-raleway font-bold text-accent mb-1">{t('home.transport.truck')}</h4>
-                    <p className="text-primary/70 font-roboto text-sm number-display">{t('home.transport.truck.time')}</p>
-                  </div>
-                </div>
-              </div>
+            <div className="bg-accent rounded-2xl p-8 text-white shadow-xl animate-slide-up" style={{ animationDelay: '0.1s' }}>
+              <h3 className="text-xl font-raleway font-bold mb-3">Получите предварительный расчет перевода</h3>
+              <p className="font-roboto opacity-90 mb-6">Черновой расчет комиссии и суммы к получению</p>
+              <Link
+                to="/calculator#transfer"
+                className="bg-white text-accent hover:bg-gray-100 px-6 py-3 rounded-lg font-roboto font-medium transition-all duration-300 inline-flex items-center space-x-2"
+              >
+                <span>Рассчитать денежный перевод</span>
+                <ArrowRight size={18} />
+              </Link>
+            </div>
 
-              <div className="bg-white rounded-xl p-6 shadow-lg animate-slide-up" style={{ animationDelay: '0.4s' }}>
-                <div className="flex items-center space-x-3 mb-4">
-                  <DollarSign className="text-accent" size={32} />
-                  <div>
-                    <h3 className="text-xl font-raleway font-bold text-primary">
-                      {t('home.rates.title')}
-                    </h3>
-                    <p className="text-primary/70 font-roboto">
-                      {t('home.rates.subtitle')}
-                    </p>
-                  </div>
-                </div>
-                <div className="bg-primary/5 rounded-lg p-4">
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="font-roboto text-primary/70">USD/RUB:</span>
-                      <span className="font-raleway font-bold text-primary number-display">{formatNumber(currencyRates.USD.toFixed(2))}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="font-roboto text-primary/70">EUR/RUB:</span>
-                      <span className="font-raleway font-bold text-primary number-display">{formatNumber(currencyRates.EUR.toFixed(2))}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="font-roboto text-primary/70">CNY/RUB:</span>
-                      <span className="font-raleway font-bold text-primary number-display">{formatNumber(currencyRates.CNY.toFixed(2))}</span>
-                    </div>
-                    <div className="text-center mt-3">
-                      <p className="text-primary/60 font-roboto text-xs">
-                        {t('home.rates.cbr')}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-gradient-to-r from-accent to-accent-hover rounded-xl p-6 text-white animate-slide-up" style={{ animationDelay: '0.6s' }}>
-                <h3 className="text-xl font-raleway font-bold mb-3">
-                  {t('home.consultation.title')}
-                </h3>
-                <p className="font-roboto mb-4 opacity-90">
-                  {t('home.consultation.description')}
-                </p>
-                <Link
-                  to="/contacts"
-                  className="bg-white text-accent px-6 py-3 rounded-lg font-roboto font-medium hover:bg-gray-100 transition-all duration-300 hover:scale-105 inline-flex items-center space-x-2"
-                >
-                  <span>{t('home.consultation.button')}</span>
-                  <ArrowRight size={20} />
-                </Link>
-              </div>
+            <div className="bg-accent rounded-2xl p-8 text-white shadow-xl animate-slide-up" style={{ animationDelay: '0.2s' }}>
+              <h3 className="text-xl font-raleway font-bold mb-3">{t('home.consultation.title')}</h3>
+              <p className="font-roboto opacity-90 mb-6">{t('home.consultation.description')}</p>
+              <Link
+                to="/contacts#consultation"
+                className="bg-white text-accent hover:bg-gray-100 px-6 py-3 rounded-lg font-roboto font-medium transition-all duration-300 inline-flex items-center space-x-2"
+              >
+                <span>{t('home.consultation.button')}</span>
+                <ArrowRight size={18} />
+              </Link>
             </div>
           </div>
         </div>

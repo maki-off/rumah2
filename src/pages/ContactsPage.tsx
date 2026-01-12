@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { 
   MapPin, Phone, Mail, MessageCircle, Clock, Globe,
-  Send, CheckCircle, ArrowRight, Shield, Users, AlertCircle, Loader2
+  Send, CheckCircle, Shield, Users, AlertCircle, Loader2
 } from 'lucide-react';
 import { consultationsApi } from '../utils/api';
 
@@ -123,15 +123,7 @@ export const ContactsPage: React.FC = () => {
     }
   };
 
-  const offices = [
-    {
-      city: 'Москва',
-      address: 'Пресненская наб,11, офис 75',
-      phone: '+7 (495) 148 61 97',
-      email: 'mail@rumah.global',
-      hours: 'Пн-Пт: 10:00-18:00'
-    }
-  ];
+  // 
 
   return (
     <div className="pt-20 bg-light min-h-screen">
@@ -151,10 +143,10 @@ export const ContactsPage: React.FC = () => {
       {/* Contact Form & Info */}
       <section className="py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-stretch">
             {/* Contact Form */}
-            <div id="consultation" className="animate-slide-up">
-              <div className="bg-white rounded-2xl p-8 shadow-xl">
+            <div id="consultation" className="animate-slide-up h-full">
+              <div className="bg-white rounded-2xl p-8 shadow-xl h-full">
                 <h2 className="text-3xl font-raleway font-bold text-primary mb-2">
                   Получить консультацию
                 </h2>
@@ -318,7 +310,7 @@ export const ContactsPage: React.FC = () => {
                       <div className="flex items-start space-x-2">
                         <Shield className="text-accent mt-1" size={16} />
                         <p className="text-primary/80 font-roboto text-sm">
-                          Гарантируем конфиденциальность. Работаем только по контракту.
+                          Гарантируем конфиденциальность.
                         </p>
                       </div>
                     </div>
@@ -328,70 +320,70 @@ export const ContactsPage: React.FC = () => {
             </div>
 
             {/* Contact Info */}
-            <div className="space-y-8 animate-slide-up" style={{ animationDelay: '0.2s' }}>
+            <div className="animate-slide-up flex flex-col h-full gap-6" style={{ animationDelay: '0.2s' }}>
               {/* Quick Contact */}
               <div className="bg-white rounded-2xl p-8 shadow-xl">
                 <h3 className="text-2xl font-raleway font-bold text-primary mb-6">
                   Быстрая связь
                 </h3>
                 
-                <div className="space-y-4">
+                <div className="space-y-2">
                   <a
                     href="tel:+74951486197"
-                    className="flex items-center space-x-4 p-4 rounded-lg hover:bg-accent/5 transition-colors group"
+                    className="flex items-center space-x-3 p-3 rounded-lg hover:bg-accent/5 transition-colors group"
                   >
                     <div className="bg-accent/10 group-hover:bg-accent group-hover:text-white rounded-full p-3 transition-colors">
                       <Phone size={24} className="text-accent group-hover:text-white" />
                     </div>
                     <div>
                       <p className="font-raleway font-bold text-primary">+7 (495) 148 61 97</p>
-                      <p className="text-primary/70 font-roboto text-sm">Бесплатно по России</p>
+                      <p className="text-primary/70 font-roboto text-sm"></p>
                     </div>
                   </a>
 
                   <a
                     href="mailto:mail@rumah.global"
-                    className="flex items-center space-x-4 p-4 rounded-lg hover:bg-accent/5 transition-colors group"
+                    className="flex items-center space-x-3 p-3 rounded-lg hover:bg-accent/5 transition-colors group"
                   >
                     <div className="bg-accent/10 group-hover:bg-accent group-hover:text-white rounded-full p-3 transition-colors">
                       <Mail size={24} className="text-accent group-hover:text-white" />
                     </div>
                     <div>
                       <p className="font-raleway font-bold text-primary">mail@rumah.global</p>
-                      <p className="text-primary/70 font-roboto text-sm">Ответим в течение часа</p>
+                      <p className="text-primary/70 font-roboto text-sm"></p>
                     </div>
                   </a>
 
                   <a
-                    href="https://wa.me/74951486197"
-                    className="flex items-center space-x-4 p-4 rounded-lg hover:bg-accent/5 transition-colors group"
+                    href="https://wa.me/79099775665"
+                    className="flex items-center space-x-3 p-3 rounded-lg hover:bg-accent/5 transition-colors group"
                   >
                     <div className="bg-accent/10 group-hover:bg-accent group-hover:text-white rounded-full p-3 transition-colors">
                       <MessageCircle size={24} className="text-accent group-hover:text-white" />
                     </div>
                     <div>
                       <p className="font-raleway font-bold text-primary">WhatsApp</p>
-                      <p className="text-primary/70 font-roboto text-sm">Мгновенные ответы</p>
+                      <p className="text-primary/70 font-roboto text-sm"></p>
                     </div>
                   </a>
 
                   <a
                     href="https://t.me/rumahglobal"
-                    className="flex items-center space-x-4 p-4 rounded-lg hover:bg-accent/5 transition-colors group"
+                    className="flex items-center space-x-3 p-3 rounded-lg hover:bg-accent/5 transition-colors group"
                   >
                     <div className="bg-accent/10 group-hover:bg-accent group-hover:text-white rounded-full p-3 transition-colors">
                       <MessageCircle size={24} className="text-accent group-hover:text-white" />
                     </div>
                     <div>
                       <p className="font-raleway font-bold text-primary">Telegram</p>
-                      <p className="text-primary/70 font-roboto text-sm">Быстрые ответы</p>
+                      <p className="text-primary/70 font-roboto text-sm"></p>
                     </div>
                   </a>
                 </div>
               </div>
 
               {/* Working Hours */}
-              <div className="bg-white rounded-2xl p-8 shadow-xl">
+              <div className="bg-white rounded-2xl p-8 shadow-xl mt-auto">
                 <h3 className="text-2xl font-raleway font-bold text-primary mb-6">
                   Время работы
                 </h3>
@@ -421,30 +413,35 @@ export const ContactsPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Why Choose Us */}
-              <div className="bg-gradient-to-br from-accent to-accent-hover rounded-2xl p-8 text-white">
-                <h3 className="text-2xl font-raleway font-bold mb-6">
-                  Почему выбирают нас?
-                </h3>
-                
-                <div className="space-y-4">
-                  <div className="flex items-center space-x-3">
-                    <Shield size={20} />
-                    <span className="font-roboto">Только по контракту — ваша безопасность</span>
-                  </div>
-                  <div className="flex items-center space-x-3">
-                    <Clock size={20} />
-                    <span className="font-roboto">Ответ в течение 30 минут</span>
-                  </div>
-                  <div className="flex items-center space-x-3">
-                    <Globe size={20} />
-                    <span className="font-roboto">150+ стран обслуживания</span>
-                  </div>
-                  <div className="flex items-center space-x-3">
-                    <Users size={20} />
-                    <span className="font-roboto">200+ довольных клиентов</span>
-                  </div>
-                </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Why Choose Us - Full Width under the grid */}
+      <section className="py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-gradient-to-br from-accent to-accent-hover rounded-2xl p-8 text-white animate-slide-up">
+            <h3 className="text-2xl font-raleway font-bold mb-6">
+              Почему выбирают нас?
+            </h3>
+            
+            <div className="space-y-4">
+              <div className="flex items-start space-x-3">
+                <Shield size={20} />
+                <span className="font-roboto">1. Безопасность и прозрачность. Четкий контракт — это фундамент нашего сотрудничества. Вы защищены юридически, а все финансовые потоки абсолютно прозрачны.</span>
+              </div>
+              <div className="flex items-start space-x-3">
+                <Clock size={20} />
+                <span className="font-roboto">2. Скорость. Не оставляем вас в неведении. Даем первый ответ на обращение в течение 30 минут.</span>
+              </div>
+              <div className="flex items-start space-x-3">
+                <Globe size={20} />
+                <span className="font-roboto">3. Масштаб. Мы строим логистические и финансовые мосты между 150+ странами, открывая для вашего бизнеса новые рынки и возможности.</span>
+              </div>
+              <div className="flex items-start space-x-3">
+                <Users size={20} />
+                <span className="font-roboto">4. Проверено бизнесом. К нашему опыту и надежности уже присоединились 200+ довольных клиентов.</span>
               </div>
             </div>
           </div>
@@ -486,7 +483,7 @@ export const ContactsPage: React.FC = () => {
                   <Mail className="text-accent" size={20} />
                   <div>
                     <a href="mailto:mail@rumah.global" className="font-raleway font-semibold text-primary hover:text-accent transition-colors">
-                      moscow@rumahglobal.com
+                    mail@rumah.global
                     </a>
                     <p className="text-primary/70 font-roboto text-sm">Основная почта</p>
                   </div>
@@ -540,7 +537,7 @@ export const ContactsPage: React.FC = () => {
               </a>
 
               <a
-                href="https://wa.me/74951486197"
+                href="https://wa.me/79099775665"
                 className="bg-green-600 hover:bg-green-700 text-white p-6 rounded-xl transition-all duration-300 hover:scale-105 flex items-center justify-center space-x-3"
               >
                 <MessageCircle size={24} />
