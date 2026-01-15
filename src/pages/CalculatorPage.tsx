@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Calculator, Package, Plane, Ship, Truck, Train, DollarSign, Clock, MapPin, ArrowRight, Info, Send } from 'lucide-react';
 import { formatNumber, formatCurrency } from '../utils/formatNumber';
 import { useLanguage } from '../context/LanguageContext';
+import { transferCalculatorApi, TransferCalculatorResponse } from '../utils/api';
 
 interface ExchangeRates {
   [key: string]: {
@@ -59,6 +60,10 @@ export const CalculatorPage: React.FC = () => {
     email: ''
   });
 
+  const [transferCalculation, setTransferCalculation] = useState<TransferCalculatorResponse | null>(null);
+  const [calculationLoading, setCalculationLoading] = useState(false);
+  const [calculationError, setCalculationError] = useState('');
+
   useEffect(() => {
     const fetchExchangeRates = async () => {
       try {
@@ -74,6 +79,71 @@ export const CalculatorPage: React.FC = () => {
 
     fetchExchangeRates();
   }, []);
+
+  // Функция для расчета перевода через API
+  const calculateTransfer = useCallback(async () => {
+    const amount = parseFloat(transferForm.amount);
+    if (!amount || amount <= 0) {
+      setTransferCalculation(null);
+      return;
+    }
+
+    if (!transferForm.senderCountry || !transferForm.country || !transferForm.email) {
+      // Не вызываем API если не заполнены обязательные поля
+      return;
+    }
+
+    const paymentPurpose = transferForm.purpose === 'other' 
+      ? transferForm.customPurpose 
+      : transferForm.purpose;
+
+    if (!paymentPurpose) {
+      return;
+    }
+
+    setCalculationLoading(true);
+    setCalculationError('');
+
+    try {
+      const response = await transferCalculatorApi.calculate({
+        amount: amount,
+        from_currency: transferForm.fromCurrency,
+        to_currency: transferForm.toCurrency,
+        from_country: transferForm.senderCountry,
+        to_country: transferForm.country,
+        payment_purpose: paymentPurpose,
+        email: transferForm.email,
+      });
+
+      setTransferCalculation(response);
+    } catch (error) {
+      console.error('Error calculating transfer:', error);
+      setCalculationError(error instanceof Error ? error.message : t('calculator.transfer.error'));
+      setTransferCalculation(null);
+    } finally {
+      setCalculationLoading(false);
+    }
+  }, [
+    transferForm.amount,
+    transferForm.fromCurrency,
+    transferForm.toCurrency,
+    transferForm.senderCountry,
+    transferForm.country,
+    transferForm.purpose,
+    transferForm.customPurpose,
+    transferForm.email,
+  ]);
+
+  // Вызываем расчет при изменении полей формы
+  useEffect(() => {
+    if (activeTab === 'transfer') {
+      const timeoutId = setTimeout(() => {
+        calculateTransfer();
+      }, 500); // Debounce 500ms
+
+      return () => clearTimeout(timeoutId);
+    }
+  }, [activeTab, calculateTransfer]);
 
   // 
 
@@ -178,8 +248,23 @@ export const CalculatorPage: React.FC = () => {
   };
 
   const handleSubmitRequest = async () => {
-    if (!transferForm.email || !transferForm.amount) {
-      setSubmitError('Пожалуйста, заполните все обязательные поля');
+    const amount = parseFloat(transferForm.amount);
+    if (!transferForm.email || !amount || amount <= 0) {
+      setSubmitError(t('calculator.transfer.validation'));
+      return;
+    }
+
+    if (!transferForm.senderCountry || !transferForm.country) {
+      setSubmitError(t('calculator.transfer.validation.countries'));
+      return;
+    }
+
+    const paymentPurpose = transferForm.purpose === 'other' 
+      ? transferForm.customPurpose 
+      : transferForm.purpose;
+
+    if (!paymentPurpose) {
+      setSubmitError(t('calculator.transfer.validation.purpose'));
       return;
     }
 
@@ -188,10 +273,21 @@ export const CalculatorPage: React.FC = () => {
     setSubmitSuccess(false);
 
     try {
-      // Simulate form submission
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Отправляем запрос на расчет (это также создаст заявку на бэкенде)
+      const response = await transferCalculatorApi.calculate({
+        amount: amount,
+        from_currency: transferForm.fromCurrency,
+        to_currency: transferForm.toCurrency,
+        from_country: transferForm.senderCountry,
+        to_country: transferForm.country,
+        payment_purpose: paymentPurpose,
+        email: transferForm.email,
+      });
 
+      setTransferCalculation(response);
       setSubmitSuccess(true);
+      
+      // Очищаем форму после успешной отправки
       setTransferForm({
         amount: '',
         fromCurrency: 'RUB',
@@ -202,13 +298,14 @@ export const CalculatorPage: React.FC = () => {
         customPurpose: '',
         email: ''
       });
+      setTransferCalculation(null);
 
       setTimeout(() => {
         setSubmitSuccess(false);
       }, 5000);
     } catch (error) {
       console.error('Error submitting request:', error);
-      setSubmitError('Произошла ошибка при отправке заявки. Пожалуйста, попробуйте снова.');
+      setSubmitError(error instanceof Error ? error.message : t('calculator.transfer.error'));
     } finally {
       setSubmitting(false);
     }
@@ -264,28 +361,28 @@ export const CalculatorPage: React.FC = () => {
           {activeTab === 'logistics' && (
             <div className="bg-white rounded-2xl p-8 shadow-xl animate-fade-in">
               <h2 className="text-3xl font-raleway font-bold text-primary mb-8 text-center">
-                Расчёт логистики
+                {t('calculator.logistics.title')}
               </h2>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-6">
                   <div>
                     <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                      Вес груза (кг)
+                      {t('calculator.logistics.weight')}
                     </label>
                     <input
                       type="number"
                       value={logisticsForm.weight}
                       onChange={(e) => setLogisticsForm(prev => ({ ...prev, weight: e.target.value }))}
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
-                      placeholder="Введите вес в килограммах"
+                      placeholder={t('calculator.logistics.weightPlaceholder')}
                     />
                   </div>
 
                   <div className="grid grid-cols-3 gap-4">
                     <div>
                       <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                        Длина (см)
+                        {t('calculator.logistics.length')}
                       </label>
                       <input
                         type="number"
@@ -297,7 +394,7 @@ export const CalculatorPage: React.FC = () => {
                     </div>
                     <div>
                       <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                        Ширина (см)
+                        {t('calculator.logistics.width')}
                       </label>
                       <input
                         type="number"
@@ -309,7 +406,7 @@ export const CalculatorPage: React.FC = () => {
                     </div>
                     <div>
                       <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                        Высота (см)
+                        {t('calculator.logistics.height')}
                       </label>
                       <input
                         type="number"
@@ -324,40 +421,40 @@ export const CalculatorPage: React.FC = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                        Откуда
+                        {t('calculator.logistics.from')}
                       </label>
                       <input
                         type="text"
                         value={logisticsForm.origin}
                         onChange={(e) => setLogisticsForm(prev => ({ ...prev, origin: e.target.value }))}
                         className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
-                        placeholder="Введите страну отправления"
+                        placeholder={t('calculator.logistics.fromPlaceholder')}
                       />
                     </div>
                     <div>
                       <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                        Куда
+                        {t('calculator.logistics.to')}
                       </label>
                       <input
                         type="text"
                         value={logisticsForm.destination}
                         onChange={(e) => setLogisticsForm(prev => ({ ...prev, destination: e.target.value }))}
                         className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
-                        placeholder="Введите страну назначения"
+                        placeholder={t('calculator.logistics.toPlaceholder')}
                       />
                     </div>
                   </div>
 
                   <div>
                     <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                      Тип груза
+                      {t('calculator.logistics.cargoType')}
                     </label>
                     <select
                       value={logisticsForm.cargoType}
                       onChange={(e) => setLogisticsForm(prev => ({ ...prev, cargoType: e.target.value }))}
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
                     >
-                      <option value="">Выберите тип груза</option>
+                      <option value="">{t('calculator.logistics.cargoTypeSelect')}</option>
                       {cargoTypes.map(type => (
                         <option key={type} value={type}>{type}</option>
                       ))}
@@ -366,14 +463,14 @@ export const CalculatorPage: React.FC = () => {
 
                   <div>
                     <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                      Способ доставки
+                      {t('calculator.logistics.deliveryMethod')}
                     </label>
                     <div className="grid grid-cols-2 gap-4">
                       {[
-                        { value: 'air', label: 'Авиа', icon: <Plane size={20} /> },
-                        { value: 'sea', label: 'Море', icon: <Ship size={20} /> },
-                        { value: 'truck', label: 'Авто', icon: <Truck size={20} /> },
-                        { value: 'rail', label: 'ЖД', icon: <Train size={20} /> }
+                        { value: 'air', label: t('calculator.transport.air'), icon: <Plane size={20} /> },
+                        { value: 'sea', label: t('calculator.transport.sea'), icon: <Ship size={20} /> },
+                        { value: 'truck', label: t('calculator.transport.truck'), icon: <Truck size={20} /> },
+                        { value: 'rail', label: t('calculator.transport.rail'), icon: <Train size={20} /> }
                       ].map(transport => (
                         <button
                           key={transport.value}
@@ -395,26 +492,26 @@ export const CalculatorPage: React.FC = () => {
                 {/* Results */}
                 <div className="bg-primary/5 rounded-xl p-6 space-y-4">
                   <h3 className="text-2xl font-raleway font-bold text-primary mb-4">
-                    Предварительный расчёт
+                    {t('calculator.logistics.preliminary')}
                   </h3>
 
                   <div className="space-y-3">
                     <div className="flex justify-between items-center">
-                      <span className="font-roboto text-primary/70">Объём груза:</span>
+                      <span className="font-roboto text-primary/70">{t('calculator.logistics.volume')}</span>
                       <span className="font-raleway font-bold text-primary number-display">{calculateVolume()} м³</span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="font-roboto text-primary/70">Объёмный вес:</span>
+                      <span className="font-roboto text-primary/70">{t('calculator.logistics.volumeWeight')}</span>
                       <span className="font-raleway font-bold text-primary number-display">{formatNumber(calculateVolumeWeight())} кг</span>
                     </div>
                     <div className="flex justify-between items-center">
-                      <span className="font-roboto text-primary/70">Расчётный вес:</span>
+                      <span className="font-roboto text-primary/70">{t('calculator.logistics.chargeableWeight')}</span>
                       <span className="font-raleway font-bold text-primary number-display">
                         {formatNumber(Math.max(parseFloat(calculateVolumeWeight()), parseFloat(logisticsForm.weight) || 0).toFixed(1))} кг
                       </span>
                     </div>
                     <div className="border-t pt-3 flex justify-between items-center">
-                      <span className="font-roboto text-primary font-medium">Примерная стоимость:</span>
+                      <span className="font-roboto text-primary font-medium">{t('calculator.logistics.estimatedCost')}</span>
                       <span className="font-raleway font-bold text-accent text-2xl number-display">{formatCurrency(estimateLogisticsCost())}</span>
                     </div>
                   </div>
@@ -423,8 +520,7 @@ export const CalculatorPage: React.FC = () => {
                     <div className="flex items-start space-x-2">
                       <Info className="text-accent mt-1" size={16} />
                       <p className="text-primary/80 font-roboto text-sm">
-                        Стоимость указана приблизительно. Точный расчёт зависит от многих факторов: 
-                        маршрута, объёма груза, срочности, таможенных особенностей.
+                        {t('calculator.logistics.note')}
                       </p>
                     </div>
                   </div>
@@ -433,7 +529,7 @@ export const CalculatorPage: React.FC = () => {
                     to="/contacts"
                     className="w-full bg-accent hover:bg-accent-hover text-white py-4 rounded-lg font-roboto font-medium transition-colors duration-300 flex items-center justify-center space-x-2 mt-6"
                   >
-                    <span>Связаться с менеджером</span>
+                    <span>{t('calculator.logistics.contactManager')}</span>
                     <ArrowRight size={20} />
                   </Link>
                 </div>
@@ -445,126 +541,126 @@ export const CalculatorPage: React.FC = () => {
           {activeTab === 'transfer' && (
             <div className="bg-white rounded-2xl p-8 shadow-xl animate-fade-in">
               <h2 className="text-3xl font-raleway font-bold text-primary mb-8 text-center">
-                Расчёт международного перевода
+                {t('calculator.transfer.title')}
               </h2>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-6">
                   <div>
                     <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                      Сумма перевода
+                      {t('calculator.transfer.amount')}
                     </label>
                     <input
                       type="number"
                       value={transferForm.amount}
                       onChange={(e) => setTransferForm(prev => ({ ...prev, amount: e.target.value }))}
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
-                      placeholder="Введите сумму"
+                      placeholder={t('calculator.transfer.amountPlaceholder')}
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                        Из валюты
+                        {t('calculator.transfer.from')}
                       </label>
                       <select
                         value={transferForm.fromCurrency}
                         onChange={(e) => setTransferForm(prev => ({ ...prev, fromCurrency: e.target.value }))}
                         className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
                       >
-                        <option value="RUB">RUB (Рубли)</option>
-                        <option value="USD">USD (Доллары)</option>
-                        <option value="EUR">EUR (Евро)</option>
-                        <option value="CNY">CNY (Юани)</option>
+                        <option value="RUB">{t('calculator.transfer.currency.rub')}</option>
+                        <option value="USD">{t('calculator.transfer.currency.usd')}</option>
+                        <option value="EUR">{t('calculator.transfer.currency.eur')}</option>
+                        <option value="CNY">{t('calculator.transfer.currency.cny')}</option>
                       </select>
                     </div>
                     <div>
                       <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                        В валюту
+                        {t('calculator.transfer.to')}
                       </label>
                       <select
                         value={transferForm.toCurrency}
                         onChange={(e) => setTransferForm(prev => ({ ...prev, toCurrency: e.target.value }))}
                         className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
                       >
-                        <option value="USD">USD (Доллары)</option>
-                        <option value="EUR">EUR (Евро)</option>
-                        <option value="RUB">RUB (Рубли)</option>
-                        <option value="CNY">CNY (Юани)</option>
+                        <option value="USD">{t('calculator.transfer.currency.usd')}</option>
+                        <option value="EUR">{t('calculator.transfer.currency.eur')}</option>
+                        <option value="RUB">{t('calculator.transfer.currency.rub')}</option>
+                        <option value="CNY">{t('calculator.transfer.currency.cny')}</option>
                       </select>
                     </div>
                   </div>
 
                   <div>
                     <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                      Страна отправителя
+                      {t('calculator.transfer.senderCountry')}
                     </label>
                     <input
                       type="text"
                       value={transferForm.senderCountry}
                       onChange={(e) => setTransferForm(prev => ({ ...prev, senderCountry: e.target.value }))}
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
-                      placeholder="Введите страну отправителя"
+                      placeholder={t('calculator.transfer.senderCountryPlaceholder')}
                     />
                   </div>
 
                   <div>
                     <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                      Страна получателя
+                      {t('calculator.transfer.country')}
                     </label>
                     <input
                       type="text"
                       value={transferForm.country}
                       onChange={(e) => setTransferForm(prev => ({ ...prev, country: e.target.value }))}
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
-                      placeholder="Введите страну получателя"
+                      placeholder={t('calculator.transfer.countryPlaceholder')}
                     />
                   </div>
 
                   <div>
                     <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                      Назначение платежа
+                      {t('calculator.transfer.purpose')}
                     </label>
                     <select
                       value={transferForm.purpose}
                       onChange={(e) => setTransferForm(prev => ({ ...prev, purpose: e.target.value }))}
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
                     >
-                      <option value="">Выберите назначение</option>
-                      <option value="goods">Оплата за товары</option>
-                      <option value="services">Оплата за услуги</option>
-                      <option value="investment">Инвестиции</option>
-                      <option value="salary">Заработная плата</option>
-                      <option value="other">Другое</option>
+                      <option value="">{t('calculator.transfer.purposeSelect')}</option>
+                      <option value="goods">{t('calculator.transfer.purpose.goods')}</option>
+                      <option value="services">{t('calculator.transfer.purpose.services')}</option>
+                      <option value="investment">{t('calculator.transfer.purpose.investment')}</option>
+                      <option value="salary">{t('calculator.transfer.purpose.salary')}</option>
+                      <option value="other">{t('calculator.transfer.purpose.other')}</option>
                     </select>
                   </div>
 
                   {transferForm.purpose === 'other' && (
                     <div className="animate-slide-up">
                       <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                        Опишите назначение платежа
+                        {t('calculator.transfer.purposeDescription')}
                       </label>
                       <textarea
                         value={transferForm.customPurpose || ''}
                         onChange={(e) => setTransferForm(prev => ({ ...prev, customPurpose: e.target.value }))}
                         className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors resize-none"
                         rows={3}
-                        placeholder="Кратко опишите назначение платежа..."
+                        placeholder={t('calculator.transfer.purposeDescriptionPlaceholder')}
                       />
                     </div>
                   )}
 
                   <div>
                     <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                      Email для связи
+                      {t('calculator.transfer.email')}
                     </label>
                     <input
                       type="email"
                       value={transferForm.email}
                       onChange={(e) => setTransferForm(prev => ({ ...prev, email: e.target.value }))}
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
-                      placeholder="Введите ваш email"
+                      placeholder={t('calculator.transfer.emailPlaceholder')}
                     />
                   </div>
                 </div>
@@ -572,52 +668,61 @@ export const CalculatorPage: React.FC = () => {
                 {/* Transfer Results */}
                 <div className="bg-primary/5 rounded-xl p-6 space-y-4">
                   <h3 className="text-2xl font-raleway font-bold text-primary mb-4">
-                    Расчёт перевода
+                    {t('calculator.transfer.result.title')}
                   </h3>
 
                   <div className="space-y-3">
-                    {ratesLoading ? (
+                    {calculationLoading ? (
                       <div className="flex justify-center items-center py-4">
                         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-accent"></div>
                       </div>
+                    ) : calculationError ? (
+                      <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+                        {calculationError}
+                      </div>
+                    ) : transferCalculation ? (
+                      <>
+                        <div className="flex justify-between items-center">
+                          <span className="font-roboto text-primary/70">{t('calculator.transfer.result.rate')}:</span>
+                          <span className="font-raleway font-bold text-primary number-display">
+                            {transferCalculation.data.exchange_rate}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="font-roboto text-primary/70">{t('calculator.transfer.result.receive')}:</span>
+                          <span className="font-raleway font-bold text-primary number-display">
+                            {transferCalculation.data.amount_to_receive}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="font-roboto text-primary/70">
+                            {t('calculator.transfer.result.fee')} ({transferCalculation.detailed.commission_percentage.toFixed(1)}%):
+                          </span>
+                          <span className="font-raleway font-bold text-primary number-display">
+                            {transferCalculation.data.commission}
+                          </span>
+                        </div>
+                        <div className="border-t pt-3 flex justify-between items-center">
+                          <span className="font-roboto text-primary font-medium">{t('calculator.transfer.result.total')}:</span>
+                          <span className="font-raleway font-bold text-accent text-2xl number-display">
+                            {transferCalculation.data.total_to_pay}
+                          </span>
+                        </div>
+                      </>
                     ) : (
-                      <div className="flex justify-between items-center">
-                        <span className="font-roboto text-primary/70">Курс обмена:</span>
-                        <span className="font-raleway font-bold text-primary number-display">
-                          1 {transferForm.fromCurrency} = {formatNumber(getExchangeRate().toFixed(4))} {transferForm.toCurrency}
-                        </span>
+                      <div className="text-primary/60 font-roboto text-sm text-center py-4">
+                        {t('calculator.transfer.result.fillForm')}
                       </div>
                     )}
-                    <div className="flex justify-between items-center">
-                      <span className="font-roboto text-primary/70">Сумма к получению:</span>
-                      <span className="font-raleway font-bold text-primary number-display">
-                        {formatNumber(((parseFloat(transferForm.amount) || 0) * getExchangeRate()).toFixed(2))} {transferForm.toCurrency}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="font-roboto text-primary/70">
-                        Комиссия ({(getCommissionRate() * 100).toFixed(1)}%):
-                      </span>
-                      <span className="font-raleway font-bold text-primary number-display">
-                        {formatNumber(calculateTransferFee().toFixed(2))} {transferForm.fromCurrency}
-                      </span>
-                    </div>
-                    <div className="border-t pt-3 flex justify-between items-center">
-                      <span className="font-roboto text-primary font-medium">Всего к оплате:</span>
-                      <span className="font-raleway font-bold text-accent text-2xl number-display">
-                        {formatNumber(((parseFloat(transferForm.amount) || 0) + calculateTransferFee()).toFixed(2))} {transferForm.fromCurrency}
-                      </span>
-                    </div>
                   </div>
 
                   <div className="bg-accent rounded-lg p-4 text-white mt-6">
                     <div className="flex items-center space-x-2 mb-2">
                       <DollarSign size={20} />
-                      <span className="font-raleway font-bold">Только по контракту</span>
+                      <span className="font-raleway font-bold">{t('calculator.transfer.result.contract')}</span>
                     </div>
                     <p className="font-roboto text-sm">
-                      Все переводы осуществляются исключительно на основании договора -
-                      ваша гарантия безопасности и соответствия валютному законодательству
+                      {t('calculator.transfer.result.contractNote')}
                     </p>
                   </div>
 
@@ -629,15 +734,15 @@ export const CalculatorPage: React.FC = () => {
                     {submitting ? (
                       <>
                         <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                        <span>Отправка...</span>
+                        <span>{t('calculator.transfer.submitting')}</span>
                       </>
                     ) : submitSuccess ? (
                       <>
-                        <span>Заявка отправлена!</span>
+                        <span>{t('calculator.transfer.submitted')}</span>
                       </>
                     ) : (
                       <>
-                        <span>Оставить заявку</span>
+                        <span>{t('calculator.transfer.submit')}</span>
                         <Send size={20} />
                       </>
                     )}
@@ -651,7 +756,7 @@ export const CalculatorPage: React.FC = () => {
 
                   {submitSuccess && (
                     <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg text-sm">
-                      Ваша заявка успешно отправлена! Мы свяжемся с вами в ближайшее время.
+                      {t('calculator.transfer.success')}
                     </div>
                   )}
                 </div>
@@ -664,36 +769,32 @@ export const CalculatorPage: React.FC = () => {
             <div className="bg-white rounded-xl p-6 shadow-lg text-center">
               <Clock className="text-accent mx-auto mb-4" size={40} />
               <h3 className="text-xl font-raleway font-bold text-primary mb-2">
-                Быстрые сроки
+                {t('calculator.info.speed.title')}
               </h3>
               <p className="text-primary/70 font-roboto">
-                Авиа: 1–3 дня<br />
-                ЖД: 18–25 дней<br />
-                Море: 25–45 дней
+                {t('calculator.info.speed.air')}<br />
+                {t('calculator.info.speed.rail')}<br />
+                {t('calculator.info.speed.sea')}
               </p>
             </div>
             
             <div className="bg-white rounded-xl p-6 shadow-lg text-center">
               <MapPin className="text-accent mx-auto mb-4" size={40} />
               <h3 className="text-xl font-raleway font-bold text-primary mb-2">
-                150+ стран
+                {t('calculator.info.countries.title')}
               </h3>
               <p className="text-primary/70 font-roboto">
-                Глобальная сеть<br />
-                партнёров и агентов<br />
-                по всему миру
+                {t('calculator.info.countries.description')}
               </p>
             </div>
             
             <div className="bg-white rounded-xl p-6 shadow-lg text-center">
               <DollarSign className="text-accent mx-auto mb-4" size={40} />
               <h3 className="text-xl font-raleway font-bold text-primary mb-2">
-                Лучшие тарифы
+                {t('calculator.info.rates.title')}
               </h3>
               <p className="text-primary/70 font-roboto">
-                Прямые контракты<br />
-                с перевозчиками<br />
-                и банками
+                {t('calculator.info.rates.description')}
               </p>
             </div>
           </div>

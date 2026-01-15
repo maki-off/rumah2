@@ -1,4 +1,6 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import ruTranslations from '../translations/ru';
+import enTranslations from '../translations/en';
 
 type Language = 'ru' | 'en';
 
@@ -22,24 +24,19 @@ interface LanguageProviderProps {
   children: React.ReactNode;
 }
 
+const translationsMap = {
+  ru: ruTranslations,
+  en: enTranslations,
+};
+
 export const LanguageProvider: React.FC<LanguageProviderProps> = ({ children }) => {
   const [language, setLanguageState] = useState<Language>(() => {
     const saved = localStorage.getItem('language');
     return (saved === 'ru' || saved === 'en') ? saved : 'ru';
   });
 
-  const [translations, setTranslations] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    const loadTranslations = async () => {
-      try {
-        const module = await import(`../translations/${language}.ts`);
-        setTranslations(module.default);
-      } catch (error) {
-        console.error('Error loading translations:', error);
-      }
-    };
-    loadTranslations();
+  const translations = useMemo(() => {
+    return translationsMap[language] || translationsMap.ru;
   }, [language]);
 
   const setLanguage = (lang: Language) => {

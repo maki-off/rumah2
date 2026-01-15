@@ -20,6 +20,13 @@ export const ChatWidget: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [lastMessageId, setLastMessageId] = useState<number | null>(null);
+  const [showVisitorForm, setShowVisitorForm] = useState(false);
+  const [visitorData, setVisitorData] = useState({
+    phone: '',
+    name: '',
+    email: '',
+  });
+  const [formError, setFormError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const refreshIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -34,7 +41,7 @@ export const ChatWidget: React.FC = () => {
   // Инициализация сессии при первом открытии
   useEffect(() => {
     if (isOpen && !sessionId) {
-      initializeSession();
+      checkExistingSession();
     }
   }, [isOpen]);
 
@@ -55,7 +62,7 @@ export const ChatWidget: React.FC = () => {
     };
   }, [isOpen, sessionId]);
 
-  const initializeSession = async () => {
+  const checkExistingSession = async () => {
     setIsLoading(true);
     setError(null);
 
@@ -70,6 +77,7 @@ export const ChatWidget: React.FC = () => {
           if (response.success && response.data) {
             setSessionId(savedSessionId);
             loadMessagesFromSession(response.data);
+            setIsLoading(false);
             return;
           }
         } catch (err) {
@@ -78,8 +86,37 @@ export const ChatWidget: React.FC = () => {
         }
       }
 
-      // Создаем новую сессию
-      const response = await chatApi.createSession({});
+      // Если нет сохраненной сессии, показываем форму для ввода данных
+      setIsLoading(false);
+      setShowVisitorForm(true);
+    } catch (err) {
+      console.error('Ошибка проверки сессии:', err);
+      setIsLoading(false);
+      setShowVisitorForm(true);
+    }
+  };
+
+  const handleSubmitVisitorForm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+
+    // Валидация: телефон обязателен
+    if (!visitorData.phone.trim()) {
+      setFormError('Пожалуйста, укажите номер телефона');
+      return;
+    }
+
+    setIsLoading(true);
+    setShowVisitorForm(false);
+
+    try {
+      // Создаем новую сессию с данными посетителя
+      const response = await chatApi.createSession({
+        visitor_phone: visitorData.phone.trim(),
+        visitor_name: visitorData.name.trim() || undefined,
+        visitor_email: visitorData.email.trim() || undefined,
+      });
+
       if (response.success && response.data) {
         const newSessionId = response.data.session_id;
         setSessionId(newSessionId);
@@ -94,19 +131,27 @@ export const ChatWidget: React.FC = () => {
           timestamp: new Date(),
         };
         setMessages([welcomeMessage]);
+      } else {
+        // Обработка ошибок валидации
+        if (response.errors) {
+          const errorMessages = Object.values(response.errors).flat();
+          setFormError(errorMessages.join(', ') || 'Ошибка при создании сессии');
+        } else {
+          setFormError(response.message || 'Ошибка при создании сессии');
+        }
+        setShowVisitorForm(true);
       }
-    } catch (err) {
-      console.error('Ошибка инициализации сессии:', err);
-      setError('Не удалось подключиться к чату. Пожалуйста, попробуйте позже.');
-      // Добавляем приветственное сообщение даже при ошибке
-      const welcomeMessage: Message = {
-        id: 'welcome',
-        text: 'Здравствуйте! Напишите ваш вопрос, и наш оператор свяжется с вами в ближайшее время.',
-        isUser: false,
-        messageType: 'system',
-        timestamp: new Date(),
-      };
-      setMessages([welcomeMessage]);
+    } catch (err: any) {
+      console.error('Ошибка создания сессии:', err);
+      let errorMessage = 'Не удалось подключиться к чату. Пожалуйста, попробуйте позже.';
+      
+      // Обработка ошибок валидации из ответа
+      if (err.message && err.message.includes('валидации')) {
+        errorMessage = 'Пожалуйста, проверьте введенные данные';
+      }
+      
+      setFormError(errorMessage);
+      setShowVisitorForm(true);
     } finally {
       setIsLoading(false);
     }
@@ -181,7 +226,7 @@ export const ChatWidget: React.FC = () => {
         session_id: sessionId,
         text: userMessageText,
         message_type: 'visitor',
-        sender_name: 'Посетитель',
+        sender_name: visitorData.name.trim() || 'Посетитель',
       });
 
       if (response.success && response.data) {
@@ -279,16 +324,105 @@ export const ChatWidget: React.FC = () => {
               </div>
             </div>
             <button
-              onClick={() => setIsOpen(false)}
+              onClick={() => {
+                setIsOpen(false);
+                // Сбрасываем форму, если сессия не была создана
+                if (!sessionId) {
+                  setShowVisitorForm(false);
+                  setVisitorData({ phone: '', name: '', email: '' });
+                  setFormError(null);
+                }
+              }}
               className="text-white/80 hover:text-white transition-colors p-1"
             >
               <X size={20} />
             </button>
           </div>
 
-          {/* Messages */}
+          {/* Visitor Form or Messages */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {isLoading && messages.length === 0 ? (
+            {showVisitorForm ? (
+              <div className="flex flex-col h-full justify-center">
+                <div className="mb-6">
+                  <h3 className="text-lg font-raleway font-bold text-primary mb-2">
+                    Начните общение с оператором
+                  </h3>
+                  <p className="text-sm text-gray-600 font-roboto">
+                    Пожалуйста, укажите ваш номер телефона для начала чата
+                  </p>
+                </div>
+
+                <form onSubmit={handleSubmitVisitorForm} className="space-y-4">
+                  <div>
+                    <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-1 font-roboto">
+                      Номер телефона <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="tel"
+                      id="phone"
+                      value={visitorData.phone}
+                      onChange={(e) => setVisitorData({ ...visitorData, phone: e.target.value })}
+                      placeholder="+7 (999) 123-45-67"
+                      required
+                      disabled={isLoading}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-accent focus:border-accent transition-colors font-roboto text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1 font-roboto">
+                      Имя (необязательно)
+                    </label>
+                    <input
+                      type="text"
+                      id="name"
+                      value={visitorData.name}
+                      onChange={(e) => setVisitorData({ ...visitorData, name: e.target.value })}
+                      placeholder="Ваше имя"
+                      disabled={isLoading}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-accent focus:border-accent transition-colors font-roboto text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1 font-roboto">
+                      Email (необязательно)
+                    </label>
+                    <input
+                      type="email"
+                      id="email"
+                      value={visitorData.email}
+                      onChange={(e) => setVisitorData({ ...visitorData, email: e.target.value })}
+                      placeholder="your@email.com"
+                      disabled={isLoading}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-accent focus:border-accent transition-colors font-roboto text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
+                    />
+                  </div>
+
+                  {formError && (
+                    <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-start space-x-2">
+                      <AlertCircle className="text-red-500 mt-0.5" size={16} />
+                      <p className="text-red-800 text-xs font-roboto">{formError}</p>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={isLoading || !visitorData.phone.trim()}
+                    className="w-full bg-accent hover:bg-accent-hover disabled:bg-gray-300 disabled:cursor-not-allowed text-white py-3 px-4 rounded-xl transition-colors duration-200 font-roboto font-medium flex items-center justify-center space-x-2"
+                  >
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="animate-spin" size={16} />
+                        <span>Подключение...</span>
+                      </>
+                    ) : (
+                      <span>Начать чат</span>
+                    )}
+                  </button>
+                </form>
+              </div>
+            ) : isLoading && messages.length === 0 ? (
               <div className="flex items-center justify-center h-full">
                 <Loader2 className="animate-spin text-accent" size={32} />
               </div>
@@ -336,7 +470,7 @@ export const ChatWidget: React.FC = () => {
             )}
 
             {/* Error Message */}
-            {error && (
+            {error && !showVisitorForm && (
               <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-start space-x-2">
                 <AlertCircle className="text-red-500 mt-0.5" size={16} />
                 <p className="text-red-800 text-xs font-roboto">{error}</p>
@@ -345,51 +479,53 @@ export const ChatWidget: React.FC = () => {
           </div>
 
           {/* Input */}
-          <div className="p-4 border-t border-gray-100">
-            <div className="flex items-end space-x-2">
-              <div className="flex-1">
-                <textarea
-                  value={inputValue}
-                  onChange={(e) => setInputValue(e.target.value)}
-                  onKeyPress={handleKeyPress}
-                  placeholder="Напишите ваш вопрос..."
-                  disabled={!sessionId || isLoading}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-accent focus:border-accent transition-colors resize-none font-roboto text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
-                  rows={1}
-                  style={{ minHeight: '44px', maxHeight: '100px' }}
-                />
-              </div>
-              <button
-                onClick={handleSendMessage}
-                disabled={!inputValue.trim() || !sessionId || isLoading}
-                className="bg-accent hover:bg-accent-hover disabled:bg-gray-300 disabled:cursor-not-allowed text-white p-3 rounded-xl transition-colors duration-200 flex-shrink-0"
-              >
-                <Send size={16} />
-              </button>
-            </div>
-            
-            <div className="flex items-center justify-between mt-2">
-              <p className="text-xs text-primary/50 font-roboto">
-                Нажмите Enter для отправки
-              </p>
-              <div className="flex items-center space-x-4">
-                <a
-                  href="tel:+74951486197"
-                  className="text-accent hover:text-accent-hover transition-colors"
-                  title="Позвонить"
+          {!showVisitorForm && (
+            <div className="p-4 border-t border-gray-100">
+              <div className="flex items-end space-x-2">
+                <div className="flex-1">
+                  <textarea
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    onKeyPress={handleKeyPress}
+                    placeholder="Напишите ваш вопрос..."
+                    disabled={!sessionId || isLoading}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-accent focus:border-accent transition-colors resize-none font-roboto text-sm disabled:bg-gray-100 disabled:cursor-not-allowed"
+                    rows={1}
+                    style={{ minHeight: '44px', maxHeight: '100px' }}
+                  />
+                </div>
+                <button
+                  onClick={handleSendMessage}
+                  disabled={!inputValue.trim() || !sessionId || isLoading}
+                  className="bg-accent hover:bg-accent-hover disabled:bg-gray-300 disabled:cursor-not-allowed text-white p-3 rounded-xl transition-colors duration-200 flex-shrink-0"
                 >
-                  <Phone size={14} />
-                </a>
-                <a
-                  href="mailto:mail@rumah.global"
-                  className="text-accent hover:text-accent-hover transition-colors"
-                  title="Написать email"
-                >
-                  <Mail size={14} />
-                </a>
+                  <Send size={16} />
+                </button>
+              </div>
+              
+              <div className="flex items-center justify-between mt-2">
+                <p className="text-xs text-primary/50 font-roboto">
+                  Нажмите Enter для отправки
+                </p>
+                <div className="flex items-center space-x-4">
+                  <a
+                    href="tel:+74951486197"
+                    className="text-accent hover:text-accent-hover transition-colors"
+                    title="Позвонить"
+                  >
+                    <Phone size={14} />
+                  </a>
+                  <a
+                    href="mailto:mail@rumah.global"
+                    className="text-accent hover:text-accent-hover transition-colors"
+                    title="Написать email"
+                  >
+                    <Mail size={14} />
+                  </a>
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       )}
     </>

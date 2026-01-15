@@ -87,6 +87,43 @@ export interface ApiResponse<T> {
   count?: number;
 }
 
+// Типы для калькулятора переводов
+export interface TransferCalculatorRequest {
+  amount: number;
+  from_currency: string;
+  to_currency: string;
+  from_country: string;
+  to_country: string;
+  payment_purpose: string;
+  email: string;
+}
+
+export interface TransferCalculatorResponse {
+  success: boolean;
+  message: string;
+  data: {
+    exchange_rate: string;
+    amount_to_receive: string;
+    commission: string;
+    total_to_pay: string;
+  };
+  detailed: {
+    exchange_rate_value: number;
+    amount_to_receive_value: number;
+    commission_value: number;
+    commission_percentage: number;
+    total_to_pay_value: number;
+    currencies: {
+      from: string;
+      to: string;
+    };
+    countries: {
+      from: string;
+      to: string;
+    };
+  };
+}
+
 // Общая функция для API запросов
 async function apiRequest<T>(
   endpoint: string,
@@ -224,5 +261,41 @@ export const chatStorage = {
 
   clearSessionId: (): void => {
     localStorage.removeItem('chatSessionId');
+  },
+};
+
+// API для калькулятора переводов
+export const transferCalculatorApi = {
+  calculate: async (data: TransferCalculatorRequest): Promise<TransferCalculatorResponse> => {
+    const response = await apiRequest<any>('/calculator/transfer/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    
+    // Преобразуем ответ к нужному формату
+    // Структура ответа: { success, message, data: {...}, detailed: {...} }
+    if (response.success) {
+      return {
+        success: response.success,
+        message: response.message || 'Расчет выполнен успешно',
+        data: response.data || {
+          exchange_rate: '',
+          amount_to_receive: '',
+          commission: '',
+          total_to_pay: '',
+        },
+        detailed: response.detailed || {
+          exchange_rate_value: 0,
+          amount_to_receive_value: 0,
+          commission_value: 0,
+          commission_percentage: 0,
+          total_to_pay_value: 0,
+          currencies: { from: '', to: '' },
+          countries: { from: '', to: '' },
+        },
+      } as TransferCalculatorResponse;
+    }
+    
+    throw new Error(response.message || 'Ошибка при расчете');
   },
 };
