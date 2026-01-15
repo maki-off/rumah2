@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Calculator, Package, Plane, Ship, Truck, Train, DollarSign, Clock, MapPin, ArrowRight, Info, Send } from 'lucide-react';
 import { formatNumber, formatCurrency } from '../utils/formatNumber';
 import { useLanguage } from '../context/LanguageContext';
-import { transferCalculatorApi, TransferCalculatorResponse } from '../utils/api';
+import { transferCalculatorApi, TransferCalculatorResponse, CountryCalculation, TransferRequest } from '../utils/api';
 
 interface ExchangeRates {
   [key: string]: {
@@ -53,16 +53,30 @@ export const CalculatorPage: React.FC = () => {
     amount: '',
     fromCurrency: 'RUB',
     toCurrency: 'USD',
-    senderCountry: '',
     country: '',
     purpose: '',
-    customPurpose: '',
     email: ''
   });
 
   const [transferCalculation, setTransferCalculation] = useState<TransferCalculatorResponse | null>(null);
   const [calculationLoading, setCalculationLoading] = useState(false);
   const [calculationError, setCalculationError] = useState('');
+  const [selectedCountry, setSelectedCountry] = useState<string>('');
+
+  // Список назначений платежа
+  const paymentPurposes = [
+    'Оплата импортных товаров и сырья',
+    'Оплата международных услуг',
+    'Личные сбережения и инвестиции',
+    'Корпоративные и финансовые переводы',
+    'Образовательные платежи',
+    'Туристические расходы',
+    'ИТ и цифровые услуги',
+    'Расчеты по ценным бумагам',
+    'Государственные и институциональные переводы',
+    'Благотворительные и гуманитарные переводы',
+    'Платежи за использование интеллектуальной собственности',
+  ];
 
   useEffect(() => {
     const fetchExchangeRates = async () => {
@@ -88,16 +102,9 @@ export const CalculatorPage: React.FC = () => {
       return;
     }
 
-    if (!transferForm.senderCountry || !transferForm.country || !transferForm.email) {
-      // Не вызываем API если не заполнены обязательные поля
-      return;
-    }
-
-    const paymentPurpose = transferForm.purpose === 'other' 
-      ? transferForm.customPurpose 
-      : transferForm.purpose;
-
-    if (!paymentPurpose) {
+    // Для расчета достаточно только суммы и валют
+    if (!transferForm.fromCurrency || !transferForm.toCurrency) {
+      setTransferCalculation(null);
       return;
     }
 
@@ -105,17 +112,22 @@ export const CalculatorPage: React.FC = () => {
     setCalculationError('');
 
     try {
+      // Используем значения по умолчанию для необязательных полей
+      const paymentPurpose = transferForm.purpose || 'Оплата международных услуг';
+
       const response = await transferCalculatorApi.calculate({
         amount: amount,
         from_currency: transferForm.fromCurrency,
         to_currency: transferForm.toCurrency,
-        from_country: transferForm.senderCountry,
-        to_country: transferForm.country,
+        from_country: 'Россия',
+        to_country: 'США', // Используем страну по умолчанию для получения списка всех стран
         payment_purpose: paymentPurpose,
-        email: transferForm.email,
+        email: transferForm.email || 'user@example.com',
       });
 
       setTransferCalculation(response);
+      // Сбрасываем выбранную страну при новом расчете
+      setSelectedCountry('');
     } catch (error) {
       console.error('Error calculating transfer:', error);
       setCalculationError(error instanceof Error ? error.message : t('calculator.transfer.error'));
@@ -127,11 +139,6 @@ export const CalculatorPage: React.FC = () => {
     transferForm.amount,
     transferForm.fromCurrency,
     transferForm.toCurrency,
-    transferForm.senderCountry,
-    transferForm.country,
-    transferForm.purpose,
-    transferForm.customPurpose,
-    transferForm.email,
   ]);
 
   // Вызываем расчет при изменении полей формы
@@ -254,16 +261,12 @@ export const CalculatorPage: React.FC = () => {
       return;
     }
 
-    if (!transferForm.senderCountry || !transferForm.country) {
-      setSubmitError(t('calculator.transfer.validation.countries'));
+    if (!selectedCountry) {
+      setSubmitError(t('calculator.transfer.validation.country'));
       return;
     }
 
-    const paymentPurpose = transferForm.purpose === 'other' 
-      ? transferForm.customPurpose 
-      : transferForm.purpose;
-
-    if (!paymentPurpose) {
+    if (!transferForm.purpose) {
       setSubmitError(t('calculator.transfer.validation.purpose'));
       return;
     }
@@ -273,18 +276,19 @@ export const CalculatorPage: React.FC = () => {
     setSubmitSuccess(false);
 
     try {
-      // Отправляем запрос на расчет (это также создаст заявку на бэкенде)
-      const response = await transferCalculatorApi.calculate({
+      // Отправляем запрос на перевод
+      const requestData: TransferRequest = {
         amount: amount,
         from_currency: transferForm.fromCurrency,
         to_currency: transferForm.toCurrency,
-        from_country: transferForm.senderCountry,
-        to_country: transferForm.country,
-        payment_purpose: paymentPurpose,
+        from_country: 'Россия',
+        to_country: selectedCountry,
+        payment_purpose: transferForm.purpose,
         email: transferForm.email,
-      });
+      };
 
-      setTransferCalculation(response);
+      const response = await transferCalculatorApi.submitRequest(requestData);
+
       setSubmitSuccess(true);
       
       // Очищаем форму после успешной отправки
@@ -292,12 +296,11 @@ export const CalculatorPage: React.FC = () => {
         amount: '',
         fromCurrency: 'RUB',
         toCurrency: 'USD',
-        senderCountry: '',
         country: '',
         purpose: '',
-        customPurpose: '',
         email: ''
       });
+      setSelectedCountry('');
       setTransferCalculation(null);
 
       setTimeout(() => {
@@ -594,32 +597,6 @@ export const CalculatorPage: React.FC = () => {
 
                   <div>
                     <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                      {t('calculator.transfer.senderCountry')}
-                    </label>
-                    <input
-                      type="text"
-                      value={transferForm.senderCountry}
-                      onChange={(e) => setTransferForm(prev => ({ ...prev, senderCountry: e.target.value }))}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
-                      placeholder={t('calculator.transfer.senderCountryPlaceholder')}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                      {t('calculator.transfer.country')}
-                    </label>
-                    <input
-                      type="text"
-                      value={transferForm.country}
-                      onChange={(e) => setTransferForm(prev => ({ ...prev, country: e.target.value }))}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
-                      placeholder={t('calculator.transfer.countryPlaceholder')}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-roboto font-medium text-primary mb-2">
                       {t('calculator.transfer.purpose')}
                     </label>
                     <select
@@ -628,28 +605,13 @@ export const CalculatorPage: React.FC = () => {
                       className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors"
                     >
                       <option value="">{t('calculator.transfer.purposeSelect')}</option>
-                      <option value="goods">{t('calculator.transfer.purpose.goods')}</option>
-                      <option value="services">{t('calculator.transfer.purpose.services')}</option>
-                      <option value="investment">{t('calculator.transfer.purpose.investment')}</option>
-                      <option value="salary">{t('calculator.transfer.purpose.salary')}</option>
-                      <option value="other">{t('calculator.transfer.purpose.other')}</option>
+                      {paymentPurposes.map((purpose) => (
+                        <option key={purpose} value={purpose}>
+                          {purpose}
+                        </option>
+                      ))}
                     </select>
                   </div>
-
-                  {transferForm.purpose === 'other' && (
-                    <div className="animate-slide-up">
-                      <label className="block text-sm font-roboto font-medium text-primary mb-2">
-                        {t('calculator.transfer.purposeDescription')}
-                      </label>
-                      <textarea
-                        value={transferForm.customPurpose || ''}
-                        onChange={(e) => setTransferForm(prev => ({ ...prev, customPurpose: e.target.value }))}
-                        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent transition-colors resize-none"
-                        rows={3}
-                        placeholder={t('calculator.transfer.purposeDescriptionPlaceholder')}
-                      />
-                    </div>
-                  )}
 
                   <div>
                     <label className="block text-sm font-roboto font-medium text-primary mb-2">
@@ -680,35 +642,66 @@ export const CalculatorPage: React.FC = () => {
                       <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
                         {calculationError}
                       </div>
-                    ) : transferCalculation ? (
-                      <>
-                        <div className="flex justify-between items-center">
-                          <span className="font-roboto text-primary/70">{t('calculator.transfer.result.rate')}:</span>
-                          <span className="font-raleway font-bold text-primary number-display">
-                            {transferCalculation.data.exchange_rate}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="font-roboto text-primary/70">{t('calculator.transfer.result.receive')}:</span>
-                          <span className="font-raleway font-bold text-primary number-display">
-                            {transferCalculation.data.amount_to_receive}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="font-roboto text-primary/70">
-                            {t('calculator.transfer.result.fee')} ({transferCalculation.detailed.commission_percentage.toFixed(1)}%):
-                          </span>
-                          <span className="font-raleway font-bold text-primary number-display">
-                            {transferCalculation.data.commission}
-                          </span>
-                        </div>
-                        <div className="border-t pt-3 flex justify-between items-center">
-                          <span className="font-roboto text-primary font-medium">{t('calculator.transfer.result.total')}:</span>
-                          <span className="font-raleway font-bold text-accent text-2xl number-display">
-                            {transferCalculation.data.total_to_pay}
-                          </span>
-                        </div>
-                      </>
+                    ) : transferCalculation && transferCalculation.data.all_countries?.length > 0 ? (
+                      <div className="space-y-4 max-h-[500px] overflow-y-auto">
+                        {transferCalculation.data.all_countries.map((countryCalc: CountryCalculation, index: number) => {
+                          // Извлекаем процент комиссии из строки "549888.25 RUB (2.0%)"
+                          const commissionMatch = countryCalc.commission.match(/\(([\d.]+)%\)/);
+                          const commissionPercentage = commissionMatch ? commissionMatch[1] : '0';
+                          const isSelected = transferCalculation.data.selected_country === countryCalc.country;
+                          
+                          return (
+                            <div
+                              key={index}
+                              onClick={() => setSelectedCountry(countryCalc.country)}
+                              className={`bg-white rounded-lg p-4 border-2 transition-all cursor-pointer ${
+                                selectedCountry === countryCalc.country
+                                  ? 'border-accent shadow-lg'
+                                  : 'border-gray-200 hover:border-accent/50'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between mb-3">
+                                <h4 className="font-raleway font-bold text-lg text-primary">
+                                  {countryCalc.country}
+                                </h4>
+                                {selectedCountry === countryCalc.country && (
+                                  <span className="bg-accent text-white text-xs px-2 py-1 rounded-full font-roboto">
+                                    {t('calculator.transfer.result.selected')}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="space-y-2">
+                                <div className="flex justify-between items-center">
+                                  <span className="font-roboto text-sm text-primary/70">{t('calculator.transfer.result.rate')}:</span>
+                                  <span className="font-raleway font-bold text-primary text-sm number-display">
+                                    {countryCalc.exchange_rate}
+                                  </span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                  <span className="font-roboto text-sm text-primary/70">{t('calculator.transfer.result.receive')}:</span>
+                                  <span className="font-raleway font-bold text-primary text-sm number-display">
+                                    {countryCalc.amount_to_receive}
+                                  </span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                  <span className="font-roboto text-sm text-primary/70">
+                                    {t('calculator.transfer.result.fee')} ({commissionPercentage}%):
+                                  </span>
+                                  <span className="font-raleway font-bold text-primary text-sm number-display">
+                                    {countryCalc.commission}
+                                  </span>
+                                </div>
+                                <div className="border-t pt-2 mt-2 flex justify-between items-center">
+                                  <span className="font-roboto text-sm text-primary font-medium">{t('calculator.transfer.result.total')}:</span>
+                                  <span className="font-raleway font-bold text-accent text-lg number-display">
+                                    {countryCalc.total_to_pay}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     ) : (
                       <div className="text-primary/60 font-roboto text-sm text-center py-4">
                         {t('calculator.transfer.result.fillForm')}
@@ -728,7 +721,7 @@ export const CalculatorPage: React.FC = () => {
 
                   <button
                     onClick={handleSubmitRequest}
-                    disabled={submitting || !transferForm.email || !transferForm.amount}
+                    disabled={submitting || !transferForm.email || !transferForm.amount || !selectedCountry || !transferForm.purpose}
                     className="w-full bg-accent hover:bg-accent-hover text-white py-4 rounded-lg font-roboto font-medium transition-all duration-300 flex items-center justify-center space-x-2 mt-6 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {submitting ? (

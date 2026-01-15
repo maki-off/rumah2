@@ -99,6 +99,7 @@ export default {
   'calculator.transfer.result.rate': 'Exchange rate',
   'calculator.transfer.result.fee': 'Fee',
   'calculator.transfer.result.total': 'Total to pay',
+  'calculator.transfer.result.selected': 'Selected',
   'calculator.transfer.result.contract': 'Contract-based only',
   'calculator.transfer.result.contractNote': 'All transfers are made exclusively under contract - your guarantee of security and compliance with currency legislation',
 
@@ -108,6 +109,7 @@ export default {
   'calculator.transfer.success': 'Your request has been successfully sent! We will contact you shortly.',
   'calculator.transfer.error': 'An error occurred while submitting the request. Please try again.',
   'calculator.transfer.validation': 'Please fill in all required fields',
+  'calculator.transfer.validation.country': 'Please select recipient country from calculation results',
 
   'calculator.info.speed.title': 'Fast Delivery',
   'calculator.info.speed.air': 'Air: 1–3 days',

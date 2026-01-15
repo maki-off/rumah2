@@ -98,29 +98,36 @@ export interface TransferCalculatorRequest {
   email: string;
 }
 
+export interface TransferRequest {
+  amount: number;
+  from_currency: string;
+  to_currency: string;
+  from_country: string;
+  to_country: string;
+  payment_purpose: string;
+  email: string;
+}
+
+export interface TransferRequestResponse {
+  success: boolean;
+  message: string;
+  data?: any;
+}
+
+export interface CountryCalculation {
+  country: string;
+  exchange_rate: string;
+  amount_to_receive: string;
+  commission: string;
+  total_to_pay: string;
+}
+
 export interface TransferCalculatorResponse {
   success: boolean;
   message: string;
   data: {
-    exchange_rate: string;
-    amount_to_receive: string;
-    commission: string;
-    total_to_pay: string;
-  };
-  detailed: {
-    exchange_rate_value: number;
-    amount_to_receive_value: number;
-    commission_value: number;
-    commission_percentage: number;
-    total_to_pay_value: number;
-    currencies: {
-      from: string;
-      to: string;
-    };
-    countries: {
-      from: string;
-      to: string;
-    };
+    all_countries: CountryCalculation[];
+    selected_country?: string;
   };
 }
 
@@ -273,29 +280,36 @@ export const transferCalculatorApi = {
     });
     
     // Преобразуем ответ к нужному формату
-    // Структура ответа: { success, message, data: {...}, detailed: {...} }
+    // Структура ответа: { success, message, data: { all_countries: [...], selected_country: "..." } }
     if (response.success) {
       return {
         success: response.success,
         message: response.message || 'Расчет выполнен успешно',
         data: response.data || {
-          exchange_rate: '',
-          amount_to_receive: '',
-          commission: '',
-          total_to_pay: '',
-        },
-        detailed: response.detailed || {
-          exchange_rate_value: 0,
-          amount_to_receive_value: 0,
-          commission_value: 0,
-          commission_percentage: 0,
-          total_to_pay_value: 0,
-          currencies: { from: '', to: '' },
-          countries: { from: '', to: '' },
+          all_countries: [],
+          selected_country: undefined,
         },
       } as TransferCalculatorResponse;
     }
     
     throw new Error(response.message || 'Ошибка при расчете');
+  },
+
+  // Отправка заявки на перевод
+  submitRequest: async (data: TransferRequest): Promise<TransferRequestResponse> => {
+    const response = await apiRequest<any>('/transfer/request/', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    
+    if (response.success) {
+      return {
+        success: response.success,
+        message: response.message || 'Заявка успешно отправлена',
+        data: response.data,
+      } as TransferRequestResponse;
+    }
+    
+    throw new Error(response.message || 'Ошибка при отправке заявки');
   },
 };

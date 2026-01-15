@@ -99,6 +99,7 @@ export default {
   'calculator.transfer.result.rate': 'Курс обмена',
   'calculator.transfer.result.fee': 'Комиссия',
   'calculator.transfer.result.total': 'Всего к оплате',
+  'calculator.transfer.result.selected': 'Выбрано',
   'calculator.transfer.result.contract': 'Только по контракту',
   'calculator.transfer.result.contractNote': 'Все переводы осуществляются исключительно на основании договора - ваша гарантия безопасности и соответствия валютному законодательству',
 
@@ -108,6 +109,7 @@ export default {
   'calculator.transfer.success': 'Ваша заявка успешно отправлена! Мы свяжемся с вами в ближайшее время.',
   'calculator.transfer.error': 'Произошла ошибка при отправке заявки. Пожалуйста, попробуйте снова.',
   'calculator.transfer.validation': 'Пожалуйста, заполните все обязательные поля',
+  'calculator.transfer.validation.country': 'Пожалуйста, выберите страну получателя из результатов расчета',
 
   'calculator.info.speed.title': 'Быстрые сроки',
   'calculator.info.speed.air': 'Авиа: 1–3 дня',
